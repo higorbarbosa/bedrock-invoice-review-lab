@@ -2,11 +2,23 @@
 
 [English](README.md)
 
-Quem trabalha no contas a pagar costuma consultar dois documentos antes de lançar uma fatura. Na fatura, o fornecedor informa quanto está cobrando. No pedido de compra, a empresa registra quanto combinou pagar pelo serviço.
+Um fornecedor coloca o número do pedido no cabeçalho do PDF. Outro inclui a referência em uma tabela. Às vezes, o documento chega sem essa informação. Como preencher o campo `purchase_order` da aplicação em cada um desses casos e identificar os documentos que precisam de revisão?
 
-Imagine que você cuida das despesas de uma rede de supermercados. A empresa que fez a manutenção da câmara fria enviou uma fatura de **R$ 4.850,00**. Você abre o pedido e encontra **R$ 4.580,00**. Os dois valores estão bem legíveis. E agora, quem autorizou os R$ 270,00 a mais?
+## O que é o Amazon Bedrock Data Automation?
 
-Neste hands-on, você vai usar o **Amazon Bedrock Data Automation** para extrair os dados dos PDFs e acompanhar a conferência no **AWS Step Functions**. Quando aparecer uma divergência, você assume o papel do analista. Ao final, vai conferir quais faturas chegaram ao ERP simulado e o que acontece quando o fornecedor manda a mesma cobrança com outro nome de arquivo.
+O **Amazon Bedrock Data Automation (BDA)** usa IA generativa para extrair informações de documentos, imagens, áudios e vídeos. Em um PDF, a **saída padrão** pode trazer o texto e a estrutura das tabelas. Isso já ajuda se você quiser indexar o documento para pesquisa. Mas e se, entre tantos números na página, a sua aplicação precisar apenas do total a pagar depois dos descontos?
+
+![Um blueprint do BDA orienta a extração de dados de um PDF, uma imagem ou uma gravação de áudio para um arquivo JSON.](images/bedrock-data-automation.png)
+
+Com a **saída personalizada**, você descreve os campos que deseja receber em um **blueprint**. Cada campo tem um nome, um tipo de dado e uma instrução de extração. No [blueprint SupplierInvoice](lab.py), por exemplo, definimos `purchase_order` como texto e pedimos ao BDA que deixe o campo vazio se a referência estiver ausente. Assim, a aplicação consegue encaminhar o documento incompleto para revisão.
+
+O **projeto** reúne as configurações de saída e o blueprint. Neste lab, uma função Lambda inicia uma tarefa assíncrona e informa o identificador do projeto (ARN) e os caminhos de entrada e saída no Amazon S3. Quando o processamento termina, a aplicação lê os campos extraídos em `inference_result`, no arquivo JSON.
+
+## Caso de uso: conferência de faturas e pedidos de compra
+
+Uma rede de supermercados recebe uma fatura de **R$ 4.850,00** pela manutenção de uma câmara fria. A loja havia autorizado **R$ 4.580,00**. Mesmo que o BDA leia o total corretamente, a diferença de R$ 270,00 só aparece quando consultamos o pedido de compra.
+
+Você vai acompanhar a conferência no **AWS Step Functions** e assumir o papel do analista para recusar a cobrança adicional e informar o pedido que faltou em outra fatura. Depois, vai reenviar uma fatura já lançada com outro nome de arquivo e conferir se houve duplicidade no ERP simulado.
 
 **Tempo** 35 a 55 minutos, incluindo a limpeza · **Região** Leste dos EUA (Norte da Virgínia), `us-east-1` · **Nível** Intermediário
 
@@ -24,7 +36,7 @@ Neste hands-on, você vai usar o **Amazon Bedrock Data Automation** para extrair
 2. **Filtro.** O S3 entrega os eventos ao Amazon EventBridge. A regra seleciona os objetos criados nesse bucket com o prefixo de entrada.
 3. **Início.** O EventBridge assume uma função IAM que permite iniciar a máquina de estados do lab. Só a chave do objeto segue na entrada. O Step Functions usa outro papel para chamar o AWS Lambda.
 4. **Orquestração.** O Step Functions pede a extração, espera dez segundos e consulta o andamento. A função Lambda encerra a cada chamada e o fluxo mantém o estado entre as consultas.
-5. **Extração.** O Lambda inicia uma tarefa assíncrona no Bedrock Data Automation (BDA). Um blueprint descreve os cinco campos da fatura.
+5. **Extração.** A função Lambda chama `InvokeDataAutomationAsync` e recebe o `invocationArn`. Nas chamadas seguintes, usa esse identificador para consultar o andamento com `GetDataAutomationStatus`.
 6. **Armazenamento.** O BDA grava os metadados, a saída padrão e a saída personalizada em `results/`. Esses objetos ficam fora do filtro do EventBridge.
 7. **Leitura.** O Lambda usa a localização devolvida pelo serviço para abrir o JSON da fatura e separar os valores extraídos dos respectivos indicadores de confiança.
 8. **Conferência.** O Lambda busca o pedido no DynamoDB. O Step Functions escolhe o caminho da fatura. A mesma tabela guarda os pedidos, as revisões, a auditoria e os lançamentos do ERP fictício.

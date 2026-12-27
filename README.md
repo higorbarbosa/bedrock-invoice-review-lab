@@ -2,11 +2,23 @@
 
 [Português (Brasil)](README.pt-BR.md)
 
-Every time a supplier sends an invoice, someone in accounts payable has to answer two questions. What did the supplier charge? How much did the company agree to pay? You can read the first number on the PDF. To find the second, you need the purchase order.
+A supplier might put the order number at the top of a PDF, tuck it into a table, or leave it out altogether. Your application still expects a field called `purchase_order`. How do you populate it across different layouts and spot the documents that need a second look?
 
-Imagine you manage invoices for a supermarket chain. The refrigeration contractor has just billed **R$4,850** for a job the store ordered for **R$4,580**. Both numbers are perfectly legible. What should happen to the extra R$270?
+## What is Amazon Bedrock Data Automation?
 
-In this lab, you’ll extract five fields with **Amazon Bedrock Data Automation** (BDA), compare them with a purchase order and take the reviewer’s seat in **AWS Step Functions**. You’ll reject the overcharge, repair a missing reference and send the first invoice a second time. At the end, you can count the entries that made it into a simulated ERP.
+**Amazon Bedrock Data Automation (BDA)** uses generative AI to extract information from documents, images, audio, and video. For a PDF, **standard output** can give you the text and the structure of tables. That’s useful when you want to index the document. But what if your application needs just one value from a page full of numbers, such as the total due after discounts?
+
+![A BDA blueprint guides extraction from a PDF, image, or audio recording into structured JSON.](images/bedrock-data-automation.png)
+
+With **custom output**, you describe the fields you need in a **blueprint**. Each field has a name, a data type, and an extraction instruction. For example, our [SupplierInvoice blueprint](lab.py) defines `purchase_order` as a string and asks BDA to leave it empty if the reference is missing. That gives the application a way to flag an incomplete document for review.
+
+A **project** brings the output settings and blueprint together. In this lab, a Lambda function starts an asynchronous job with the project ARN and the Amazon S3 locations for the input and output. Once the job finishes, the application reads the extracted fields from `inference_result` in the JSON file.
+
+## The use case: Matching invoices to purchase orders
+
+A supermarket chain in Brazil receives a **R$4,850** invoice for refrigeration repairs. The store authorized **R$4,580**. BDA can read the invoice correctly, but only the purchase order reveals the R$270 discrepancy.
+
+You’ll follow the comparison in **AWS Step Functions** and step in as the reviewer to reject the extra charge and supply a missing order number on another invoice. Then you’ll resend a matching invoice under a new filename and check the simulated ERP for duplicate entries.
 
 **Time** 35–55 minutes including cleanup · **Region** US East (N. Virginia), `us-east-1` · **Level** Intermediate
 
@@ -24,7 +36,7 @@ In this lab, you’ll extract five fields with **Amazon Bedrock Data Automation*
 2. **Filter.** Amazon S3 delivers object creation events to EventBridge. The rule selects only the lab bucket and that prefix.
 3. **Start.** The target role can start this Standard state machine. Its input contains the object key. The runner role invokes one Lambda function.
 4. **Dispatch.** Step Functions calls the worker, waits ten seconds and checks job status. There’s no Lambda running during the wait.
-5. **Extract.** The worker starts an asynchronous job against a BDA project. A custom blueprint describes the invoice fields.
+5. **Extract.** Lambda calls `InvokeDataAutomationAsync` and uses the returned `invocationArn` to check progress with `GetDataAutomationStatus` on subsequent invocations.
 6. **Store.** BDA writes metadata, standard output and custom output under `results/`. This prefix stays outside the rule.
 7. **Read.** Lambda follows the location returned by the job, loads the single document’s JSON and keeps confidence scores alongside the field values.
 8. **Reconcile.** Lambda reads the order from DynamoDB. The state machine chooses automatic posting or review. The same table simulates an ERP and records an audit trail.
