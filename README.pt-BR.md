@@ -72,6 +72,15 @@ flowchart LR
 
 ## 1. Prepare o AWS CloudShell
 
+#### Conhecendo a estrutura do projeto
+
+📂 **bedrock-invoice-review-lab/**<br>
+├─ 📄 [`code/documents.py`](code/documents.py) — gera faturas de exemplo<br>
+├─ 📄 [`code/rules.py`](code/rules.py) — confere valores<br>
+└─ 📄 [`code/flow.py`](code/flow.py) — define a revisão
+
+☁️ **O que será criado** · `lab.py setup` — O S3 guarda as faturas. O lab configura o Bedrock Data Automation para extração, Step Functions e Lambda para validação e o DynamoDB para os registros.
+
 No console da AWS, selecione **N. Virginia** no canto superior direito e clique em **CloudShell** na barra de navegação. Use o ambiente padrão com diretório pessoal persistente. Em **Preferences**, aumente a fonte se precisar. O terminal utiliza a sessão da conta em que você entrou.
 
 Se o CloudShell for a sua primeira experiência com a AWS, clique em **Sign in to the Console**, selecione a conta de testes e o papel do laboratório. Na primeira abertura do terminal, feche a mensagem de boas-vindas e aguarde o prompt. No teste, usei fonte **Large**. O terminal e os PDFs usam inglês nas duas versões do guia.
@@ -93,6 +102,12 @@ Crie uma pasta exclusiva para esta execução. Rode os comandos a partir da raiz
 LAB_DIR="invoice-$(date +%s)"
 git clone https://github.com/higorbarbosa/bedrock-invoice-review-lab.git "$LAB_DIR"
 cd "$LAB_DIR"
+ls -1
+```
+
+Confira se a listagem inclui `code`. Se faltar, confira a pasta com `pwd` antes de continuar.
+
+```bash
 python3 -m unittest discover -s tests -v
 python3 -c "import boto3; print(boto3.__version__)"
 ```
