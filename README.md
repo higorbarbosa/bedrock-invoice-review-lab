@@ -14,11 +14,13 @@ With **custom output**, you describe the fields you need in a **blueprint**. Eac
 
 A **project** brings the output settings and blueprint together. In this lab, a Lambda function starts an asynchronous job with the project ARN and the Amazon S3 locations for the input and output. Once the job finishes, the application reads the extracted fields from `inference_result` in the JSON file.
 
-## The use case: Matching invoices to purchase orders
+## Meet the invoice review workflow
 
-A supermarket chain in Brazil receives a **R$4,850** invoice for refrigeration repairs. The store authorized **R$4,580**. BDA can read the invoice correctly, but only the purchase order reveals the R$270 discrepancy.
+A supermarket chain’s accounts payable team checks every invoice against a purchase order. We’ll build a workflow that compares the two documents and sends discrepancies to a person for review.
 
-You’ll follow the comparison in **AWS Step Functions** and step in as the reviewer to reject the extra charge and supply a missing order number on another invoice. Then you’ll resend a matching invoice under a new filename and check the simulated ERP for duplicate entries.
+A contractor billed R$4,850 for refrigeration repairs. The store approved R$4,580. Bedrock Data Automation can read every digit correctly, yet only the purchase order reveals the extra R$270.
+
+You’ll follow the case in Step Functions, reject the difference and supply a missing order number on another invoice. Then you’ll rename a valid invoice, submit it again and check that the simulated ERP recorded the purchase only once.
 
 **Time** 35–55 minutes including cleanup · **Region** US East (N. Virginia), `us-east-1` · **Level** Intermediate
 
@@ -79,7 +81,9 @@ flowchart LR
 ├─ 📄 [`code/rules.py`](code/rules.py) — checks amounts<br>
 └─ 📄 [`code/flow.py`](code/flow.py) — defines review steps
 
-☁️ **What gets created** · `lab.py setup` — S3 stores invoices. The lab configures Bedrock Data Automation for extraction, Step Functions and Lambda for validation, and DynamoDB for records.
+☁️ **What will we create on AWS?**
+
+Deployment starts with `lab.py setup`. S3 stores invoices. The lab configures Bedrock Data Automation for extraction, Step Functions and Lambda for validation, and DynamoDB for records.
 
 Open the console, select **N. Virginia** in the region selector and choose **CloudShell** in the top bar. Use a standard shell with persistent home storage. In **Preferences**, increase the terminal font if needed. CloudShell uses your console session.
 

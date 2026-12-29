@@ -14,11 +14,13 @@ Com a **saída personalizada**, você descreve os campos que deseja receber em u
 
 O **projeto** reúne as configurações de saída e o blueprint. Neste lab, uma função Lambda inicia uma tarefa assíncrona e informa o identificador do projeto (ARN) e os caminhos de entrada e saída no Amazon S3. Quando o processamento termina, a aplicação lê os campos extraídos em `inference_result`, no arquivo JSON.
 
-## Caso de uso: conferência de faturas e pedidos de compra
+## Conhecendo a aplicação de conferência de faturas
 
-Uma rede de supermercados recebe uma fatura de **R$ 4.850,00** pela manutenção de uma câmara fria. A loja havia autorizado **R$ 4.580,00**. Mesmo que o BDA leia o total corretamente, a diferença de R$ 270,00 só aparece quando consultamos o pedido de compra.
+A equipe de contas a pagar de uma rede de supermercados precisa conferir cada fatura com o pedido de compra correspondente. A aplicação que vamos montar faz essa comparação e separa as divergências para uma pessoa revisar.
 
-Você vai acompanhar a conferência no **AWS Step Functions** e assumir o papel do analista para recusar a cobrança adicional e informar o pedido que faltou em outra fatura. Depois, vai reenviar uma fatura já lançada com outro nome de arquivo e conferir se houve duplicidade no ERP simulado.
+Um fornecedor cobrou R$ 4.850 pelo conserto de uma geladeira. A loja autorizou R$ 4.580. Mesmo que o Bedrock Data Automation leia cada algarismo corretamente, só a comparação com o pedido revela os R$ 270 a mais.
+
+Você vai acompanhar o caso no Step Functions, rejeitar a diferença e completar o número de pedido de outra fatura. Depois, vai reenviar uma fatura válida com outro nome e conferir se o ERP simulado registrou a compra uma única vez.
 
 **Tempo** 35 a 55 minutos, incluindo a limpeza · **Região** Leste dos EUA (Norte da Virgínia), `us-east-1` · **Nível** Intermediário
 
@@ -79,7 +81,9 @@ flowchart LR
 ├─ 📄 [`code/rules.py`](code/rules.py) — confere valores<br>
 └─ 📄 [`code/flow.py`](code/flow.py) — define a revisão
 
-☁️ **O que será criado** · `lab.py setup` — O S3 guarda as faturas. O lab configura o Bedrock Data Automation para extração, Step Functions e Lambda para validação e o DynamoDB para os registros.
+☁️ **O que vamos criar na AWS?**
+
+A implantação começa com `lab.py setup`. O S3 guarda as faturas. O lab configura o Bedrock Data Automation para extração, Step Functions e Lambda para validação e o DynamoDB para os registros.
 
 No console da AWS, selecione **N. Virginia** no canto superior direito e clique em **CloudShell** na barra de navegação. Use o ambiente padrão com diretório pessoal persistente. Em **Preferences**, aumente a fonte se precisar. O terminal utiliza a sessão da conta em que você entrou.
 
